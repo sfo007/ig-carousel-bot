@@ -473,7 +473,9 @@
   },
   {
     "topic": "Trust signals every Shopify store needs above the fold",
-    "posted": false
+    "posted": true,
+    "postedAt": "2026-12-01T12:36:57.805Z",
+    "mediaId": "18104870138545466"
   },
   {
     "topic": "WordPress plugins you should delete today (speed and security)",

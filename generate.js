@@ -10,7 +10,7 @@ const NAME = 'Salmanul Farisy';
 const SITE = 'salmanulfarisy.com';
 const BRAND = { bg: '#0A0A0C', card: '#121214', line: '#232327', accent: '#74C0FF', text: '#EEEBE4', muted: '#8E8E95' };
 // Tried in order; the first one that works is used (set GEMINI_MODEL to force one)
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean);
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean);
 const CTA_TEXT = 'DM "AUDIT" for a free quick review';
 // --------------------
 
@@ -18,11 +18,13 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 const topics = JSON.parse(fs.readFileSync('topics.json', 'utf8'));
 
-// Real (non-dry) runs must not double-post: skip if something was already posted today (UTC).
-// Covers GitHub's backup schedules and external triggers (cron-job.org) that may retry.
-const today = new Date().toISOString().slice(0, 10);
-if (process.env.DRY_RUN !== 'true' && topics.some((t) => t.postedAt && t.postedAt.slice(0, 10) === today)) {
-  console.log('Already posted today, skipping this run');
+// Real (non-dry) runs must not double-post: skip if something was posted in the last 48 hours.
+// Covers GitHub's backup schedules (which can start a day late) and external triggers that may retry.
+// Posts go out Tue and Fri, so the gap between real posts is always 3+ days.
+const GAP_MS = 48 * 60 * 60 * 1000;
+const recent = topics.some((t) => t.postedAt && Date.now() - new Date(t.postedAt).getTime() < GAP_MS);
+if (process.env.DRY_RUN !== 'true' && recent) {
+  console.log('Posted within the last 48 hours, skipping this run');
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'skip=true\n');
   process.exit(0);
 }

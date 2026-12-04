@@ -479,7 +479,9 @@
   },
   {
     "topic": "WordPress plugins you should delete today (speed and security)",
-    "posted": false
+    "posted": true,
+    "postedAt": "2026-12-04T19:42:34.744Z",
+    "mediaId": "18156176821548991"
   },
   {
     "topic": "Shopify theme speed: 6 things slowing your store down",

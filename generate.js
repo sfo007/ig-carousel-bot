@@ -10,7 +10,7 @@ const NAME = 'Salmanul Farisy';
 const SITE = 'salmanulfarisy.com';
 const BRAND = { bg: '#0A0A0C', card: '#121214', line: '#232327', accent: '#74C0FF', text: '#EEEBE4', muted: '#8E8E95' };
 // Tried in order; the first one that works is used (set GEMINI_MODEL to force one)
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean);
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean);
 const CTA_TEXT = 'DM "AUDIT" for a free quick review';
 // --------------------
 
@@ -83,7 +83,7 @@ Rules:
 - 8-10 relevant hashtags, lowercase, without the # symbol.
 - Do not invent statistics.`;
 
-  let text, lastErr;
+  let text, out, lastErr;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   outer: for (const model of MODELS) {
     // Retry temporary errors (503 high demand, 429 rate limit, timeouts) with a growing wait
@@ -105,7 +105,20 @@ Rules:
         data = { error: { message: String(e) } };
       }
       text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) { console.log(`Model used: ${model} (attempt ${attempt})`); break outer; }
+      if (text) {
+        // Gemini sometimes returns cut-off or malformed JSON: treat that as a retryable failure
+        try {
+          const clean = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+          const parsed = JSON.parse(clean);
+          if (!Array.isArray(parsed.slides) || parsed.slides.length < 3) throw new Error('missing slides');
+          console.log(`Model used: ${model} (attempt ${attempt})`);
+          out = parsed;
+          break outer;
+        } catch (e) {
+          data = { error: { message: 'Bad JSON from model: ' + e.message } };
+          status = 0;
+        }
+      }
       lastErr = `${model}: ${JSON.stringify(data).slice(0, 300)}`;
       const temporary = status === 503 || status === 429 || status === 500 || status === 0;
       console.warn(`Attempt ${attempt} failed ->`, lastErr);
@@ -113,9 +126,7 @@ Rules:
       await sleep(attempt * 20000);
     }
   }
-  if (!text) throw new Error('Gemini returned no content. Last error: ' + lastErr);
-  const out = JSON.parse(text);
-  if (!Array.isArray(out.slides) || out.slides.length < 3) throw new Error('Bad slide data from Gemini');
+  if (!out) throw new Error('Gemini returned no usable content. Last error: ' + lastErr);
   return out;
 }
 

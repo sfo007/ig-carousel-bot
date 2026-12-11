@@ -491,7 +491,9 @@
   },
   {
     "topic": "Mobile checkout mistakes killing your Shopify sales",
-    "posted": false
+    "posted": true,
+    "postedAt": "2026-12-11T12:32:54.107Z",
+    "mediaId": "18124388741279667"
   },
   {
     "topic": "WooCommerce to Shopify migration: what to check before you switch",

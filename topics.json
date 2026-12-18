@@ -503,7 +503,9 @@
   },
   {
     "topic": "A/B testing basics for small Shopify stores",
-    "posted": false
+    "posted": true,
+    "postedAt": "2026-12-18T12:32:36.946Z",
+    "mediaId": "17902930926407133"
   },
   {
     "topic": "Cart abandonment: 5 quick wins for Shopify stores",
